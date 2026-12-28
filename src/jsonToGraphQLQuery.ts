@@ -99,7 +99,7 @@ function convertQuery(
         .filter((key) => filterNonConfigFields(key, options.ignoreFields!))
         .forEach((key) => {
             let value = node[key];
-            if (typeof value === 'object') {
+            if (value !== null && typeof value === 'object') {
                 if (Array.isArray(value)) {
                     value = value.find(
                         (item) => item && typeof item === 'object'
