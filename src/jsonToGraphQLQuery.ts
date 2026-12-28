@@ -26,21 +26,19 @@ function stringify(obj_from_json: any): string {
         // not an object, stringify using native function
         return JSON.stringify(obj_from_json);
     } else if (Array.isArray(obj_from_json)) {
-        return `[${obj_from_json.map((item) => stringify(item)).join(', ')}]`;
+        return `[${Array.from(obj_from_json, (item) => stringify(item ?? null)).join(', ')}]`;
     }
     // Implements recursive object serialization according to JSON spec
     // but without quotes around the keys.
-    const props: string = Object.keys(obj_from_json)
-        .map((key) => `${key}: ${stringify(obj_from_json[key])}`)
-        .join(', ');
-
-    return `{${props}}`;
+    return `{${buildArgs(obj_from_json)}}`;
 }
 
 function buildArgs(argsObj: any): string {
     const args = [];
-    for (const argName in argsObj) {
-        args.push(`${argName}: ${stringify(argsObj[argName])}`);
+    for (const [key, value] of Object.entries(argsObj)) {
+        if (value !== undefined) {
+            args.push(`${key}: ${stringify(value)}`);
+        }
     }
     return args.join(', ');
 }
@@ -125,9 +123,11 @@ function convertQuery(
                     filterNonConfigFields(keyCount, options.ignoreFields!)
                 ).length;
                 const subFields = fieldCount > 0;
-                const argsExist =
-                    typeof value.__args === 'object' &&
-                    Object.keys(value.__args).length > 0;
+                const args =
+                    typeof value.__args === 'object'
+                        ? buildArgs(value.__args)
+                        : '';
+                const argsExist = args.length > 0;
                 const directivesExist = typeof value.__directives === 'object';
                 const fullFragmentsExist = value.__all_on instanceof Array;
                 const partialFragmentsExist = typeof value.__on === 'object';
@@ -159,7 +159,7 @@ function convertQuery(
                             .join(' ');
                     }
                     if (argsExist) {
-                        argsStr = `(${buildArgs(value.__args)})`;
+                        argsStr = `(${args})`;
                     }
                     const spacer = directivesExist && argsExist ? ' ' : '';
                     token = `${token} ${argsStr}${spacer}${dirsStr}`;

@@ -161,6 +161,49 @@ describe('jsonToGraphQLQuery() - arguments', () => {
         );
     });
 
+    it('omits undefined arguments and preserves explicit nulls', () => {
+        const query = {
+            query: {
+                user: {
+                    __args: { id: 1, org: undefined, group: null },
+                    id: true
+                }
+            }
+        };
+        expect(jsonToGraphQLQuery(query)).to.equal(
+            'query { user (id: 1, group: null) { id } }'
+        );
+    });
+
+    it('omits undefined input fields but preserves list positions', () => {
+        const input = {
+            name: 'x',
+            age: undefined,
+            tags: [undefined, 1, { id: 0, hidden: undefined }]
+        };
+        const mutation = {
+            mutation: { update: { __args: { input }, id: true } }
+        };
+        expect(jsonToGraphQLQuery(mutation)).to.equal(
+            'mutation { update (input: {name: "x", tags: [null, 1, {id: 0}]}) { id } }'
+        );
+    });
+
+    it('skips parentheses when all arguments are undefined', () => {
+        const query = {
+            query: {
+                user: {
+                    __args: { org: undefined },
+                    __directives: { client: true },
+                    id: true
+                }
+            }
+        };
+        expect(jsonToGraphQLQuery(query)).to.equal(
+            'query { user @client { id } }'
+        );
+    });
+
     it('Empty args object should not generate parentheses', () => {
         const query = {
             query: {
