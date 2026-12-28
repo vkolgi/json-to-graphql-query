@@ -44,6 +44,18 @@ describe('jsonToGraphQLQuery() - falsy keys', () => {
         );
     });
 
+    it('excludes null-valued selection fields by default', () => {
+        const query = { query: { Posts: { id: true, title: null } } };
+        expect(jsonToGraphQLQuery(query)).to.equal('query { Posts { id } }');
+    });
+
+    it('includes null-valued selection fields with includeFalsyKeys', () => {
+        const query = { query: { Posts: { id: true, title: null } } };
+        expect(jsonToGraphQLQuery(query, { includeFalsyKeys: true })).to.equal(
+            'query { Posts { id title } }'
+        );
+    });
+
     it('does not include object with only false keys', () => {
         const query = {
             query: {
